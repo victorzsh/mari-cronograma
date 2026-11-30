@@ -7,7 +7,7 @@ function tarefa(n: number, extra: Partial<Tarefa> = {}): Tarefa {
   return {
     key: `1:${n}`, semana: 1, dia: 1, pos: n, ordem: n, materiaId: 'bio', aulaId: `a${n}`, aulaN: n,
     disciplina: 'CITOLOGIA', sigla: 'CI', descricao: '', tipo: 'teoria', chMin: 90,
-    feita: false, data: null, chEfetivaMin: null, questoes: null, acertos: null, ...extra,
+    feita: false, data: null, chEfetivaMin: null, questoes: null, acertos: null, aulaIds: [extra.aulaId ?? `a${n}`], ...extra,
   };
 }
 

@@ -6,7 +6,7 @@ import { siglaAuto } from '../data/montar';
 import { fmtMin } from '../data/logica';
 import { Shell } from './Shell';
 import { ir, link } from './rota';
-import { CampoMin, CampoTexto, lerMin, lugares, rotuloLugar } from './admin';
+import { CampoMin, CampoTexto, lerMin, lugares, rotuloLugar, tirarAulas } from './admin';
 import { Dica, EditorDica, EditorLinks, temDica } from './Dica';
 
 const PADRAO_MIN = 60;
@@ -132,7 +132,7 @@ export function Aulas({ id }: { id?: string }) {
                     const ids = new Set(m.aulas.map((a) => a.id));
                     mudar(`Matéria apagada: ${m.nome}`, (x) => {
                       x.materias = x.materias.filter((y) => y.id !== m.id);
-                      for (const s of x.semanas) for (const d of s.dias) d.itens = d.itens.filter((it) => !ids.has(it.aulaId));
+                      for (const s of x.semanas) for (const d of s.dias) d.itens = tirarAulas(d.itens, (id) => ids.has(id));
                     });
                     ir('aulas');
                   }}
@@ -183,7 +183,7 @@ export function Aulas({ id }: { id?: string }) {
                           mudar(`Aula apagada: ${a.titulo}`, (x) => {
                             const mm = x.materias.find((y) => y.id === m.id);
                             if (mm) mm.aulas = mm.aulas.filter((y) => y.id !== a.id);
-                            for (const s of x.semanas) for (const d of s.dias) d.itens = d.itens.filter((it) => it.aulaId !== a.id);
+                            for (const s of x.semanas) for (const d of s.dias) d.itens = tirarAulas(d.itens, (id) => id === a.id);
                           });
                         }}
                       >

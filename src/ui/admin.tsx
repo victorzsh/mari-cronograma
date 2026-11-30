@@ -16,13 +16,28 @@ export function lugares(c: Cronograma): Map<string, Lugar[]> {
   c.semanas.forEach((s, si) =>
     s.dias.forEach((d, di) =>
       d.itens.forEach((it) => {
-        const l = m.get(it.aulaId) ?? [];
-        l.push({ semana: si + 1, dia: di + 1, itemId: it.id, tipo: it.tipo ?? 'teoria' });
-        m.set(it.aulaId, l);
+        // Um bloco de revisão está em todas as aulas dele.
+        const ids = it.tipo === 'revisao' && it.aulaIds?.length ? it.aulaIds : [it.aulaId];
+        for (const id of ids) {
+          const l = m.get(id) ?? [];
+          l.push({ semana: si + 1, dia: di + 1, itemId: it.id, tipo: it.tipo ?? 'teoria' });
+          m.set(id, l);
+        }
       }),
     ),
   );
   return m;
+}
+
+// Tira aulas apagadas dos dias: teoria sai; num bloco, sai só a aula (o bloco some se ficar vazio).
+export function tirarAulas(itens: Item[], apagada: (aulaId: string) => boolean): Item[] {
+  return itens.flatMap((it) => {
+    if (it.tipo === 'revisao' && it.aulaIds?.length) {
+      const resto = it.aulaIds.filter((id) => !apagada(id));
+      return resto.length ? [{ ...it, aulaIds: resto, aulaId: resto[0] }] : [];
+    }
+    return apagada(it.aulaId) ? [] : [it];
+  });
 }
 
 export const rotuloLugar = (l: Lugar) => `S${l.semana}·D${l.dia}${l.tipo === 'revisao' ? ' rev' : ''}`;

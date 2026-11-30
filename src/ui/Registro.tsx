@@ -5,6 +5,7 @@ import {
   dataCurta, diaCurto, estadoAulas, estudosDaSessao, estudosDe, fmtMin, hhmm, hoje, lerMin, minDe, nomeDisciplina, ordenarEstudos, pct,
   planoDeHoje, restanteMin, rotulo, tarefa,
 } from '../data/logica';
+import { NOME_MODO } from '../data/montar';
 import { comecar } from './Agora';
 import { Shell } from './Shell';
 import { Celi } from './Turma';
@@ -189,7 +190,7 @@ export function Registro({ tarefaKey }: { tarefaKey: string }) {
               {mat && (
                 <div style={{ borderTop: '1px solid #2E2C28', paddingTop: 24, display: 'flex', flexDirection: 'column', gap: 14 }}>
                   <span style={{ fontSize: 16, lineHeight: 1.4 }}>
-                    Aula {String(t.aulaN).padStart(2, '0')} de {mat.nome}{t.tipo === 'revisao' ? ', como revisão' : ''}. Ao concluir, ela fica marcada no Mapa{q > 0 ? ' com estas questões' : ''}.
+                    {t.bloco ? <>Bloco de {NOME_MODO[t.bloco.modo].toLowerCase()} com {t.bloco.aulas.length} {t.bloco.aulas.length > 1 ? 'aulas' : 'aula'} ({t.bloco.faixa}). Ao concluir, {t.bloco.aulas.length > 1 ? 'elas ficam marcadas' : 'ela fica marcada'} como revisadas no Mapa{q > 0 ? ' com estas questões' : ''}.</> : <>Aula {String(t.aulaN).padStart(2, '0')} de {mat.nome}{t.tipo === 'revisao' ? ', como revisão' : ''}. Ao concluir, ela fica marcada no Mapa{q > 0 ? ' com estas questões' : ''}.</>}
                   </span>
                   <div aria-hidden="true" style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
                     {mat.aulas.map((x) => {

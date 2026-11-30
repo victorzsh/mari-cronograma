@@ -25,12 +25,25 @@ export interface Materia {
 
 export type Tipo = 'teoria' | 'revisao';
 
+// Revisão (padrão), só questões, ou revisão + questões.
+export type ModoBloco = 'rev' | 'q' | 'rq';
+
 // Uma aula colocada num dia do cronograma. A mesma aula pode aparecer de novo como revisão.
+// Uma revisão pode ser um bloco: vale para várias aulas (aulaIds), que podem estar em dias
+// diferentes, com tempo de questões, links e dica próprios. Revisões antigas, sem aulaIds,
+// valem só para aulaId e duram o tempo da aula.
 export interface Item {
   id: string;
-  aulaId: string;
+  aulaId: string; // num bloco, a primeira aula de aulaIds
   tipo?: Tipo; // padrão: teoria
-  min?: number | null; // outra duração só neste dia (padrão: a da aula)
+  min?: number | null; // outra duração só neste dia (padrão: a da aula); num bloco, o tempo de revisão
+  aulaIds?: string[];
+  modo?: ModoBloco;
+  titulo?: string;
+  qMin?: number | null; // tempo de questões, somado a min
+  qMeta?: number | null; // quantas questões fazer
+  dica?: string;
+  links?: LinkAula[];
 }
 
 export interface DiaCron {
@@ -50,6 +63,7 @@ export interface Cronograma {
   atualizadoEm: string;
   materias: Materia[];
   semanas: SemanaCron[];
+  metaDiaMin?: number; // meta de estudo por dia do cronograma, para o admin montar (padrão: 120)
 }
 
 // Um trecho de estudo real: dia, hora de início (null = não sei) e minutos.
@@ -125,6 +139,25 @@ export interface Tarefa extends Registro {
   chMin: number; // duração esperada
   dica?: string;
   links?: LinkAula[];
+  aulaIds: string[]; // as aulas que esta tarefa cobre (teoria: só aulaId)
+  bloco?: BlocoTarefa; // revisão em bloco
+}
+
+export interface AulaDoBloco {
+  aulaId: string;
+  sigla: string;
+  n: number;
+  titulo: string;
+  materia: string;
+}
+
+export interface BlocoTarefa {
+  modo: ModoBloco;
+  faixa: string; // "NI 01–05 · HM 01"
+  aulas: AulaDoBloco[];
+  revMin: number;
+  qMin: number;
+  qMeta: number | null;
 }
 
 export interface Dados {

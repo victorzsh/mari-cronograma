@@ -298,7 +298,7 @@ export function EditorDica({ valor, gravar }: { valor: string; gravar: (v: strin
   );
 }
 
-export function EditorLinks({ links, gravar }: { links: LinkAula[]; gravar: (l: LinkAula[]) => void }) {
+export function EditorLinks({ links, gravar, rotulo = 'LINKS' }: { links: LinkAula[]; gravar: (l: LinkAula[]) => void; rotulo?: string }) {
   const [tit, setTit] = useState('');
   const [url, setUrl] = useState('');
   const [erro, setErro] = useState(false);
@@ -313,7 +313,7 @@ export function EditorLinks({ links, gravar }: { links: LinkAula[]; gravar: (l: 
   const mudar = (i: number, l: Partial<LinkAula>) => gravar(links.map((x, j) => (j === i ? { ...x, ...l } : x)));
   return (
     <div className="dica-linkedit">
-      <span className="rotulo">LINKS</span>
+      <span className="rotulo">{rotulo}</span>
       {links.map((l, i) => (
         <div key={i} className="dica-linkrow">
           <CampoBlur rotulo={`Nome do link ${i + 1}`} valor={l.titulo} placeholder="Nome (opcional)" gravar={(t) => mudar(i, { titulo: t.trim() })} />

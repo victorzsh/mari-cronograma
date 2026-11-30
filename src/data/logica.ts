@@ -126,17 +126,31 @@ export function tipoTarefa(t: Tarefa): Tipo {
 // A teoria que uma revisão revisa: a última vez, antes dela no cronograma, em
 // que a mesma aula entrou como teoria. `todas` vem de ordenadas().
 export function teoriaRevisada(todas: Tarefa[], t: Tarefa): Tarefa | null {
-  if (t.tipo !== 'revisao') return null;
-  for (let i = todas.indexOf(t) - 1; i >= 0; i--) {
-    const x = todas[i];
-    if (x.aulaId === t.aulaId && x.tipo !== 'revisao') return x;
+  return teoriasRevisadas(todas, t)[0] ?? null;
+}
+
+// Num bloco de revisão, uma teoria para cada aula do bloco (as que já entraram antes dele).
+export function teoriasRevisadas(todas: Tarefa[], t: Tarefa): Tarefa[] {
+  if (t.tipo !== 'revisao') return [];
+  const out: Tarefa[] = [];
+  const pos = todas.indexOf(t);
+  for (const aulaId of t.aulaIds ?? [t.aulaId]) {
+    for (let i = pos - 1; i >= 0; i--) {
+      const x = todas[i];
+      if (x.aulaId === aulaId && x.tipo !== 'revisao') { out.push(x); break; }
+    }
   }
-  return null;
+  return out;
 }
 
 export function revisoesDe(todas: Tarefa[], t: Tarefa): Tarefa[] {
   if (t.tipo === 'revisao') return [];
-  return todas.filter((x) => teoriaRevisada(todas, x) === t);
+  return todas.filter((x) => teoriasRevisadas(todas, x).includes(t));
+}
+
+// "aula 03" ou, num bloco, "NI 01–05".
+export function rotuloAula(t: Tarefa): string {
+  return t.bloco ? t.bloco.faixa : `aula ${String(t.aulaN).padStart(2, '0')}`;
 }
 
 // Plano da semana: só o que você decidiu. A tarefa feita fica no dia em que
@@ -549,13 +563,17 @@ export function estadoAulas(d: Dados): Map<string, EstadoAula> {
   const m = new Map<string, EstadoAula>();
   for (const mat of d.materias) for (const a of mat.aulas) m.set(a.id, { feita: false, noCronograma: [], questoes: 0, acertos: 0, min: 0 });
   for (const t of ordenadas(d)) {
-    const e = m.get(t.aulaId);
-    if (!e) continue;
-    e.noCronograma.push(t);
-    if (t.feita) e.feita = true;
-    e.questoes += t.questoes ?? 0;
-    e.acertos += t.acertos ?? 0;
-    e.min += estudadoMin(t);
+    // Um bloco de revisão conta para cada aula dele (as questões valem para todas; o tempo se divide).
+    const ids = t.aulaIds?.length ? t.aulaIds : [t.aulaId];
+    for (const id of ids) {
+      const e = m.get(id);
+      if (!e) continue;
+      e.noCronograma.push(t);
+      if (t.feita) e.feita = true;
+      e.questoes += t.questoes ?? 0;
+      e.acertos += t.acertos ?? 0;
+      e.min += estudadoMin(t) / ids.length;
+    }
   }
   return m;
 }

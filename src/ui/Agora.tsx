@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useDados, useLoja } from '../data/store';
 import type { Dados, Tarefa } from '../data/model';
-import { atrasada, chaveBloco, estudadoMin, fmtMin, fmtRelogio, guardarSessao, hoje, minutosPorDia, nomeDia, nomeDisciplina, nomeSemana, ordenadas, pct, planoDeHoje, rotulo, somarDias, tarefa, diaCurto, dataCurta } from '../data/logica';
+import { atrasada, chaveBloco, estudadoMin, fmtMin, fmtRelogio, guardarSessao, hoje, minutosPorDia, nomeDia, nomeDisciplina, nomeSemana, ordenadas, pct, planoDeHoje, rotulo, rotuloAula, somarDias, tarefa, diaCurto, dataCurta } from '../data/logica';
+import { NOME_MODO } from '../data/montar';
 import { Dica, temDica } from './Dica';
 import { Shell } from './Shell';
 import { Celi, CeliFala, falaDaCeli } from './Turma';
@@ -74,7 +75,7 @@ function Inicio() {
             {diaCurto(hoje())} {dataCurta(hoje())} · {plano.length ? `${nTarefas} ${nTarefas === 1 ? 'aula' : 'aulas'} · ${fmtMin(minutos)}` : 'nada planejado'}
           </span>
           {proxima ? (
-            <CeliFala className="turma-agora" fala={falaDaCeli(nomeDisciplina(d, proxima), proxima.tipo === 'revisao')} detalhe={`${proxima.sigla} · aula ${String(proxima.aulaN).padStart(2, '0')}`} />
+            <CeliFala className="turma-agora" fala={falaDaCeli(nomeDisciplina(d, proxima), proxima.tipo === 'revisao')} detalhe={proxima.bloco ? proxima.bloco.faixa : `${proxima.sigla} · ${rotuloAula(proxima)}`} />
           ) : (
             <CeliFala className="turma-agora" humor={d.tarefas.length ? 'oba' : 'zz'} fala={d.tarefas.length ? 'Cronograma em dia!' : 'Esperando as semanas chegarem…'} />
           )}
@@ -85,7 +86,7 @@ function Inicio() {
                   {planejada ? 'A próxima é' : plano.length ? 'O que você planejou para hoje está feito. Pela ordem do cronograma, a próxima é' : 'Nada planejado para hoje. Pela ordem do cronograma, a próxima é'}
                 </span>
                 <h1 style={{ fontSize: 64, lineHeight: 1 }}>{nomeDisciplina(d, proxima)}</h1>
-                <span className="rotulo">{nomeSemana(d, proxima.semana)} · {nomeDia(d, proxima.semana, proxima.dia)} · aula {String(proxima.aulaN).padStart(2, '0')}{proxima.tipo === 'revisao' ? ' · revisão' : ''} · {fmtMin(proxima.chMin)}</span>
+                <span className="rotulo">{nomeSemana(d, proxima.semana)} · {nomeDia(d, proxima.semana, proxima.dia)} · {rotuloAula(proxima)}{proxima.tipo === 'revisao' ? ` · ${proxima.bloco ? NOME_MODO[proxima.bloco.modo].toLowerCase() : 'revisão'}` : ''} · {fmtMin(proxima.chMin)}</span>
                 <p style={{ margin: 0, fontSize: 20, lineHeight: 1.45, color: 'var(--text2)', maxWidth: 760, textWrap: 'pretty' }}>{proxima.descricao}</p>
                 {temDica(proxima.dica, proxima.links) && <Dica dica={proxima.dica} links={proxima.links} />}
               </div>
@@ -200,7 +201,7 @@ function Sessao({ t }: { t: Tarefa }) {
         <div className="barra-topo"><i style={{ width: `${Math.min(((antes + ms / 60000) / t.chMin) * 100, 100)}%` }} /></div>
         <div className="miolo" style={{ paddingTop: 24 }}>
           <header style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px 32px' }}>
-            <span className="rotulo" style={{ color: 'var(--mark)' }}>{rotulo(t)} · {nomeDisciplina(d, t)} · aula {String(t.aulaN).padStart(2, '0')}{t.tipo === 'revisao' ? ' · revisão' : ''}{t.feita ? ' · continuando' : ''}</span>
+            <span className="rotulo" style={{ color: 'var(--mark)' }}>{rotulo(t)} · {t.bloco ? NOME_MODO[t.bloco.modo] : nomeDisciplina(d, t)} · {rotuloAula(t)}{t.tipo === 'revisao' && !t.bloco ? ' · revisão' : ''}{t.feita ? ' · continuando' : ''}</span>
             <span className="rotulo" style={{ marginLeft: 'auto' }}>ESPAÇO pausar · ENTER concluir</span>
           </header>
           <Celi humor={rodando ? 'foco' : 'zz'} tamanho={160} className="turma-sessao" />
