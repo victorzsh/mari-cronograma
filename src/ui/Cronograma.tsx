@@ -3,6 +3,7 @@ import { useDados, useLoja } from '../data/store';
 import { dataCurta, deIso, diaCurto, estudadoMin, estudosDe, fmtMin, hhmm, minDe, nomeDia, nomeDisciplina, nomeSemana, ordenadas, pct, revisoesDe, rotulo, semanasComAulas, tarefa, teoriaRevisada, tipoTarefa } from '../data/logica';
 import type { Tipo } from '../data/logica';
 import { comecar } from './Agora';
+import { Dica, temDica } from './Dica';
 import { Shell } from './Shell';
 import { Dena, Mito } from './Turma';
 import { link } from './rota';
@@ -104,6 +105,7 @@ export function Cronograma({ sel }: { sel?: string }) {
                 <span className={`chip-tipo ${tipoTarefa(t) === 'teoria' ? '' : 'rev'}`}>{NOME[tipoTarefa(t)].toUpperCase()}</span>
               </span>
               <span style={{ fontSize: 15, lineHeight: 1.5, color: 'var(--text2)', maxWidth: 760 }}>{t.descricao}</span>
+              {temDica(t.dica, t.links) && <span><Dica dica={t.dica} links={t.links} /></span>}
               <span className="mono muted" style={{ fontSize: 12 }}>{nomeSemana(d, t.semana)} · {nomeDia(d, t.semana, t.dia)}</span>
               {revisada && (
                 <button type="button" className="ponte" onClick={() => setEscolhida(revisada.key)}>

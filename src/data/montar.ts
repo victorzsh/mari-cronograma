@@ -59,6 +59,8 @@ export function montar(c: Cronograma | null, p: Progresso): Dados | null {
           descricao: ref.aula.titulo,
           tipo: it.tipo ?? 'teoria',
           chMin: it.min ?? ref.aula.min,
+          dica: ref.aula.dica,
+          links: ref.aula.links,
         });
       }),
     ),

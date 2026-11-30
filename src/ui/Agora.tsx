@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useDados, useLoja } from '../data/store';
 import type { Dados, Tarefa } from '../data/model';
 import { atrasada, chaveBloco, estudadoMin, fmtMin, fmtRelogio, guardarSessao, hoje, minutosPorDia, nomeDia, nomeDisciplina, nomeSemana, ordenadas, pct, planoDeHoje, rotulo, somarDias, tarefa, diaCurto, dataCurta } from '../data/logica';
+import { Dica, temDica } from './Dica';
 import { Shell } from './Shell';
 import { Celi, CeliFala, falaDaCeli } from './Turma';
 import { ir, link } from './rota';
@@ -86,6 +87,7 @@ function Inicio() {
                 <h1 style={{ fontSize: 64, lineHeight: 1 }}>{nomeDisciplina(d, proxima)}</h1>
                 <span className="rotulo">{nomeSemana(d, proxima.semana)} · {nomeDia(d, proxima.semana, proxima.dia)} · aula {String(proxima.aulaN).padStart(2, '0')}{proxima.tipo === 'revisao' ? ' · revisão' : ''} · {fmtMin(proxima.chMin)}</span>
                 <p style={{ margin: 0, fontSize: 20, lineHeight: 1.45, color: 'var(--text2)', maxWidth: 760, textWrap: 'pretty' }}>{proxima.descricao}</p>
+                {temDica(proxima.dica, proxima.links) && <Dica dica={proxima.dica} links={proxima.links} />}
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center' }}>
                 <button type="button" className="btn btn-mark" onClick={() => comecar(alterar, proxima)}>
@@ -203,7 +205,10 @@ function Sessao({ t }: { t: Tarefa }) {
           </header>
           <Celi humor={rodando ? 'foco' : 'zz'} tamanho={160} className="turma-sessao" />
           <main style={{ display: 'flex', flexDirection: 'column', gap: 32, maxWidth: 1060 }}>
-            <h1 style={{ fontSize: 40, lineHeight: 1.12, textWrap: 'balance' }}>{t.descricao}</h1>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'flex-start' }}>
+              <h1 style={{ fontSize: 40, lineHeight: 1.12, textWrap: 'balance' }}>{t.descricao}</h1>
+              {temDica(t.dica, t.links) && <Dica dica={t.dica} links={t.links} />}
+            </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '12px 28px' }}>
               <span className="relogio grande" style={{ fontSize: 168, color: rodando ? 'var(--ink)' : '#6E6A61' }}>{fmtRelogio(ms)}</span>
               <span className="mono" style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13, color: 'var(--muted)' }}>

@@ -7,6 +7,13 @@ export interface AulaCad {
   id: string;
   titulo: string;
   min: number; // duração esperada
+  dica?: string; // dicas do admin, com formatação simples (ver ui/Dica.tsx)
+  links?: LinkAula[];
+}
+
+export interface LinkAula {
+  titulo: string;
+  url: string;
 }
 
 export interface Materia {
@@ -116,6 +123,8 @@ export interface Tarefa extends Registro {
   descricao: string; // título da aula
   tipo: Tipo;
   chMin: number; // duração esperada
+  dica?: string;
+  links?: LinkAula[];
 }
 
 export interface Dados {

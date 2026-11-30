@@ -362,7 +362,7 @@ h2.sub { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
 /* Aulas (admin) */
 .m-linha { padding: 0 6px; margin: 0 -6px; }
 .m-linha.on { background: var(--previa); }
-.m-aula { grid-template-columns: 40px minmax(220px, 1fr) 72px minmax(120px, 200px) 120px; min-width: 640px; }
+.m-aula { grid-template-columns: 40px minmax(220px, 1fr) 72px minmax(120px, 200px) 210px; min-width: 720px; }
 @media (max-width: 720px) {
   .m-tile { width: calc(50% - 3px); }
   .m-add { width: calc(50% - 3px); }
@@ -399,3 +399,50 @@ span.campo-rotulo { font-family: var(--mono); font-size: 11px; color: var(--mute
 @media (max-width: 900px) { .turma-agora { position: static; align-self: flex-end; margin: -16px 0 -24px; } .turma-canto, .turma-cabeca { display: none; } }
 .turma-sessao { position: absolute; right: 48px; top: 150px; pointer-events: none; }
 @media (max-width: 1180px) { .turma-sessao { display: none; } }
+
+/* Dicas das aulas: tooltip (Mari) e editor (admin) */
+.dica { position: relative; display: inline-flex; }
+.dica-gatilho { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--line); background: transparent; color: var(--ink); font-family: var(--mono); font-size: 12px; cursor: pointer; }
+.dica-gatilho:hover, .dica-gatilho.on, .dica-gatilho[aria-expanded="true"] { border-color: var(--ink); }
+.dica-gatilho > span[aria-hidden] { color: var(--mark); filter: brightness(.8); }
+.dica-n { color: var(--muted); }
+.dica-caixa { position: absolute; top: calc(100% + 8px); z-index: 40; width: max-content; min-width: 240px; max-width: min(420px, calc(100vw - 32px)); max-height: min(60vh, 520px); overflow: auto; padding: 14px 16px; background: var(--janela); color: var(--ink); border: 1px solid var(--ink); box-shadow: 0 10px 28px rgba(0,0,0,.14); text-align: left; font-family: var(--sans); font-size: 14px; line-height: 1.5; display: flex; flex-direction: column; gap: 12px; white-space: normal; letter-spacing: 0; text-transform: none; font-weight: 400; }
+.dica-caixa.esq { left: 0; }
+.dica-caixa.dir { right: 0; }
+.dica-caixa::before { content: ''; position: absolute; top: -10px; left: 0; right: 0; height: 10px; } /* ponte para o mouse não perder o hover */
+.formatado { display: flex; flex-direction: column; gap: 8px; }
+.formatado p, .formatado ul, .formatado ol, .formatado h4 { margin: 0; }
+.formatado ul, .formatado ol { padding-left: 20px; display: flex; flex-direction: column; gap: 2px; }
+.formatado h4 { font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+.formatado mark { background: var(--mark); color: #141414; padding: 0 2px; }
+.formatado a, .dica-links a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+.dica-links { list-style: none; margin: 0; padding: 10px 0 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.dica-links li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.dica-links li::before { content: '↗'; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.dica-links span { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.m-dica .dica-gatilho { border-color: transparent; color: var(--muted); height: 32px; white-space: nowrap; }
+.m-dica.cheia .dica-gatilho { color: var(--ink); border-color: var(--line); }
+.m-dica.on .dica-gatilho { border-color: var(--ink); color: var(--ink); }
+.m-aula-bloco.on { background: var(--previa); margin: 0 -12px; padding: 0 12px; }
+.m-dicas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 8px 0 20px 40px; border-bottom: 1px solid var(--line2); }
+.dica-editor { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; }
+.dica-escrever { display: flex; flex-direction: column; gap: 6px; }
+.dica-barra { display: flex; flex-wrap: wrap; gap: 2px; }
+.dica-barra button { min-width: 32px; height: 30px; padding: 0 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-family: var(--mono); font-size: 13px; cursor: pointer; }
+.dica-barra button:hover { border-color: var(--ink); }
+.dica-barra .fmt-b { font-weight: 700; }
+.dica-barra .fmt-i { font-style: italic; }
+.dica-barra .fmt-s { text-decoration: line-through; }
+textarea.dica-texto { height: auto; padding: 10px; border: 1px solid var(--line); background: var(--bg); font-size: 14px; line-height: 1.5; resize: vertical; }
+textarea.dica-texto:focus { border-color: var(--ink); }
+.dica-previa { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border: 1px dashed var(--line); font-size: 14px; line-height: 1.5; align-self: start; }
+.dica-linkedit { display: flex; flex-direction: column; gap: 4px; }
+.dica-linkrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 88px; gap: 12px; align-items: center; }
+.dica-linkrow .mono { font-family: var(--mono); font-size: 13px; }
+@media (max-width: 720px) {
+  .dica-editor { grid-template-columns: 1fr; }
+  .m-dicas { padding-left: 0; }
+  .dica-linkrow { grid-template-columns: 1fr; }
+}
+.dica-caixa.cima { top: auto; bottom: calc(100% + 8px); }
+.dica-caixa.cima::before { top: auto; bottom: -10px; }

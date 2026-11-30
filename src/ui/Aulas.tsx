@@ -7,6 +7,7 @@ import { fmtMin } from '../data/logica';
 import { Shell } from './Shell';
 import { ir, link } from './rota';
 import { CampoMin, CampoTexto, lerMin, lugares, rotuloLugar } from './admin';
+import { Dica, EditorDica, EditorLinks, temDica } from './Dica';
 
 const PADRAO_MIN = 60;
 
@@ -31,6 +32,7 @@ export function Aulas({ id }: { id?: string }) {
   const total = c.materias.reduce((s, x) => s + x.aulas.length, 0);
   const [colar, setColar] = useState('');
   const [verColar, setVerColar] = useState(false);
+  const [editando, setEditando] = useState<string | null>(null);
   const mudar = (msg: string, fn: (c: Cronograma) => void) => alterarCronograma(msg, fn);
 
   const novaMateria = () => {
@@ -147,8 +149,13 @@ export function Aulas({ id }: { id?: string }) {
               {m.aulas.map((a, i) => {
                 const ls = onde.get(a.id) ?? [];
                 const trocar = (j: number) => mudar('Aulas reordenadas', comMateria((mm) => { [mm.aulas[i], mm.aulas[j]] = [mm.aulas[j], mm.aulas[i]]; }));
+                const comAula = (fn: (aa: Cronograma['materias'][number]['aulas'][number]) => void) =>
+                  comMateria((mm) => { const aa = mm.aulas.find((y) => y.id === a.id); if (aa) fn(aa); });
+                const aberto = editando === a.id;
+                const n = a.links?.length ?? 0;
                 return (
-                  <div key={a.id} className="lista-linha m-aula">
+                  <div key={a.id} className={`m-aula-bloco${aberto ? ' on' : ''}`}>
+                  <div className="lista-linha m-aula">
                     <span className="mono" style={{ fontSize: 12 }}>{String(i + 1).padStart(2, '0')}</span>
                     <CampoTexto
                       rotulo={`Título da aula ${i + 1}`}
@@ -160,7 +167,10 @@ export function Aulas({ id }: { id?: string }) {
                     <span className="mono" style={{ fontSize: 11, display: 'flex', flexWrap: 'wrap', gap: '2px 8px' }}>
                       {ls.length ? ls.map((l) => <a key={l.itemId} href={link(`montar/${l.semana}`)}>{rotuloLugar(l)}</a>) : <span style={{ color: 'var(--faint)' }}>fora</span>}
                     </span>
-                    <span style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                    <span style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center' }}>
+                      <Dica dica={aberto ? undefined : a.dica} links={aberto ? undefined : a.links} alinhar="dir" aoClicar={() => setEditando(aberto ? null : a.id)} className={`m-dica${aberto ? ' on' : ''}${temDica(a.dica, a.links) ? ' cheia' : ''}`}>
+                        <span aria-hidden="true">✦</span> {aberto ? 'fechar' : temDica(a.dica, a.links) ? `dicas${n ? ` · ${n}` : ''}` : '+ dicas'}
+                      </Dica>
                       <button type="button" className="btn btn-texto btn-peq" style={{ padding: '0 8px' }} disabled={i === 0} aria-label={`Subir aula ${i + 1}`} onClick={() => trocar(i - 1)}>↑</button>
                       <button type="button" className="btn btn-texto btn-peq" style={{ padding: '0 8px' }} disabled={i === m.aulas.length - 1} aria-label={`Descer aula ${i + 1}`} onClick={() => trocar(i + 1)}>↓</button>
                       <button
@@ -180,6 +190,13 @@ export function Aulas({ id }: { id?: string }) {
                         ✕
                       </button>
                     </span>
+                  </div>
+                  {aberto && (
+                    <div className="m-dicas">
+                      <EditorDica valor={a.dica ?? ''} gravar={(v) => mudar('Dicas da aula', comAula((aa) => { if (v.trim()) aa.dica = v.trimEnd(); else delete aa.dica; }))} />
+                      <EditorLinks links={a.links ?? []} gravar={(l) => mudar('Links da aula', comAula((aa) => { if (l.length) aa.links = l; else delete aa.links; }))} />
+                    </div>
+                  )}
                   </div>
                 );
               })}
