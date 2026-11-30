@@ -6,5 +6,10 @@
   "iteracoes": 600000,
   "verificador": "AIYS4z4CRzH2fAyqSEBUm6u6zPDGBEV8SyCGor7wyA4="
  },
- "aluna": null
+ "aluna": {
+  "v": 1,
+  "salt": "8B2chQMg9xwLBSCUwQnidg==",
+  "iteracoes": 600000,
+  "verificador": "/zDWQNs+NpZmwOUOYCnnMEXVjNLvOuc+7FfrEh/U7CQ="
+ }
 }
