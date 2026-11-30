@@ -259,6 +259,16 @@ export function Provedor({ children }: { children: ReactNode }) {
     };
   }, [puxar, abrirCom]);
 
+  // Admin num repositório ainda sem cronograma: cria um vazio para as telas
+  // de montar abrirem. Só depois de confirmar com o GitHub que lá não há
+  // nenhum (estado "salvo" após puxar) ou sem GitHub, para nunca sobrescrever
+  // um cronograma que ainda não chegou.
+  useEffect(() => {
+    if (pronto && papel === 'admin' && !cron && (sync.estado === 'salvo' || (sync.estado === 'local' && !ghLocal))) {
+      aplicarCron(cronogramaVazio(), 'Cronograma criado');
+    }
+  }, [pronto, papel, cron, sync.estado, ghLocal, aplicarCron]);
+
   const minhaSenha = (): Acesso | null => {
     const p = papelRef.current;
     return p ? local.acesso()?.[p] ?? null : null;
