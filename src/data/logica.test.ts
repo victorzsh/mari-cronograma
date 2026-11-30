@@ -1,0 +1,331 @@
+import type { Cronograma, Dados, Tarefa } from './model';
+import { aPlanejar, atrasada, colocar, contagemMapa, domingoDaSemana, encaixar, encaixarPorDias, estadoAulas, estudosDaSessao, guardarSessao, hoje, horarios, minutosPorDia, plano, replanejar, restanteMin, revisoesDe, simularFolgas, somarDias, teoriaRevisada } from './logica';
+import { extrair, montar, progressoVazio } from './montar';
+
+// Tarefa de teste: a n-ésima aula do Dia 1 da Semana 1, chave "1:n".
+function tarefa(n: number, extra: Partial<Tarefa> = {}): Tarefa {
+  return {
+    key: `1:${n}`, semana: 1, dia: 1, pos: n, ordem: n, materiaId: 'bio', aulaId: `a${n}`, aulaN: n,
+    disciplina: 'CITOLOGIA', sigla: 'CI', descricao: '', tipo: 'teoria', chMin: 90,
+    feita: false, data: null, chEfetivaMin: null, questoes: null, acertos: null, ...extra,
+  };
+}
+
+function dados(tarefas: Tarefa[]): Dados {
+  return { versao: 1, atualizadoEm: '', materias: [], semanas: [], tarefas, sessao: null, notas: [] };
+}
+
+const nums = (m: Map<string, Tarefa[]>, dia: string) => (m.get(dia) ?? []).map((t) => t.pos);
+
+describe('plano da semana', () => {
+  const h = hoje();
+  const amanha = somarDias(h, 1);
+  const ontem = somarDias(h, -1);
+
+  it.each([
+    ['2026-12-27', '2026-12-27'],
+    ['2027-01-02', '2026-12-27'],
+    ['2027-01-03', '2027-01-03'],
+  ])('começa no domingo para %s', (dia, domingo) => {
+    expect(domingoDaSemana(dia)).toBe(domingo);
+  });
+
+  it('só coloca nos dias o que foi planejado ou feito; nada é distribuído sozinho', () => {
+    const d = dados([tarefa(1, { feita: true, data: ontem }), tarefa(2, { plano: amanha }), tarefa(3), tarefa(4)]);
+    const p = plano(d, ontem, amanha);
+    expect(nums(p, ontem)).toEqual([1]);
+    expect(nums(p, h)).toEqual([]);
+    expect(nums(p, amanha)).toEqual([2]);
+    expect(aPlanejar(d).map((t) => t.pos)).toEqual([3, 4]);
+  });
+
+  it('mover uma tarefa não mexe nas outras', () => {
+    const d = dados([tarefa(1, { plano: h }), tarefa(2, { plano: h }), tarefa(3, { plano: h })]);
+    d.tarefas[0].plano = amanha;
+    const p = plano(d, h, amanha);
+    expect(nums(p, h)).toEqual([2, 3]);
+    expect(nums(p, amanha)).toEqual([1]);
+  });
+
+  it('a tarefa planejada para um dia que passou continua lá, atrasada', () => {
+    const d = dados([tarefa(1, { plano: ontem })]);
+    expect(nums(plano(d, ontem, h), ontem)).toEqual([1]);
+    expect(atrasada(d.tarefas[0])).toBe(true);
+    expect(aPlanejar(d)).toEqual([]);
+  });
+});
+
+describe('encaixe na agenda', () => {
+  const seg = '2026-11-02'; // uma segunda-feira no futuro
+  const ter = '2026-11-03';
+  const agenda = [[{ inicio: '08:00', fim: '11:00' }, { inicio: '14:00', fim: '17:00' }], [], [{ inicio: '19:00', fim: '20:00' }], [], [], [], []];
+  const base = (ts: Tarefa[]) => ({ ...dados(ts), agenda });
+
+  it('encaixa na ordem do cronograma nos horários de cada dia e pula dias de folga', () => {
+    const d = base([1, 2, 3, 4, 5].map((n) => tarefa(n)));
+    const r = encaixar(d, d.tarefas.map((t) => t.key), seg, null, seg);
+    expect(r.colocadas.map((c) => `${c.dia} ${c.hora}`)).toEqual([
+      `${seg} 08:00`, `${seg} 09:30`, `${seg} 14:00`, `${seg} 15:30`, '2026-11-04 19:00',
+    ]);
+    // A 5ª tem 1h na quarta e continua na segunda seguinte.
+    expect(r.colocadas[4].partes).toEqual([{ dia: '2026-11-04', hora: '19:00', min: 60 }, { dia: '2026-11-09', hora: '08:00', min: 30 }]);
+    expect(r.colocadas.some((c) => c.dia === ter)).toBe(false);
+  });
+
+  it('a sobra da janela recebe o começo da próxima tarefa, que continua no próximo horário', () => {
+    // Segunda 08:00–11:20 e 14:00–17:00: três de 1h30 → a terceira fica 20 min de manhã e 1h10 à tarde.
+    const d = { ...dados([1, 2, 3].map((n) => tarefa(n))), agenda: [[{ inicio: '08:00', fim: '11:20' }, { inicio: '14:00', fim: '17:00' }], [], [], [], [], [], []] };
+    const r = encaixar(d, d.tarefas.map((t) => t.key), seg, null, seg);
+    expect(r.colocadas[2].partes).toEqual([{ dia: seg, hora: '11:00', min: 20 }, { dia: seg, hora: '14:00', min: 70 }]);
+    for (const c of r.colocadas) colocar(d.tarefas.find((t) => t.key === c.key)!, c);
+    const p = plano(d, seg, seg).get(seg)!;
+    expect(p.map((t) => `${t.hora} ${t.pos} ${t.chMin}`)).toEqual(['08:00 1 90', '09:30 2 90', '11:00 3 20', '14:00 3 70']);
+    expect(p[3].parte).toEqual({ i: 1, n: 2 });
+  });
+
+  it('sobra menor que 15 min fica livre; tarefa já dividida ocupa os pedaços dela', () => {
+    const d = { ...dados([tarefa(1, { chMin: 170 }), tarefa(2)]), agenda: [[{ inicio: '08:00', fim: '11:00' }], [{ inicio: '08:00', fim: '11:00' }], [], [], [], [], []] };
+    const r = encaixar(d, ['1:1', '1:2'], seg, null, seg);
+    expect(r.colocadas[1].partes).toEqual([{ dia: ter, hora: '08:00', min: 90 }]);
+    colocar(d.tarefas[0], { dia: seg, hora: '08:00', partes: [{ dia: seg, hora: '08:00', min: 100 }, { dia: ter, hora: '08:00', min: 70 }] });
+    expect(encaixar(d, ['1:2'], seg, null, seg).colocadas[0].partes).toEqual([{ dia: seg, hora: '09:40', min: 80 }, { dia: ter, hora: '09:10', min: 10 }]);
+  });
+
+  it('não usa horário já ocupado e nunca mexe nas tarefas que já têm dia', () => {
+    const d = base([tarefa(1, { plano: seg, hora: '08:00' }), tarefa(2), tarefa(3)]);
+    const r = encaixar(d, ['1:2', '1:3'], seg, null, seg);
+    expect(r.colocadas.map((c) => c.hora)).toEqual(['09:30', '14:00']);
+    expect(r.colocadas.some((c) => c.key === '1:1')).toBe(false);
+  });
+
+  it('hoje, só depois da hora atual', () => {
+    const d = base([tarefa(1)]);
+    const r = encaixar(d, ['1:1'], seg, 9 * 60, seg);
+    expect(r.colocadas[0]).toMatchObject({ dia: seg, hora: '09:00' });
+  });
+
+  it('tarefa maior que qualquer janela é dividida; sem agenda nenhuma, avisa', () => {
+    const d = base([tarefa(1, { chMin: 240 })]);
+    expect(encaixar(d, ['1:1'], seg, null, seg).colocadas[0].partes).toEqual([{ dia: seg, hora: '08:00', min: 180 }, { dia: seg, hora: '14:00', min: 60 }]);
+    expect(encaixar(dados([tarefa(1)]), ['1:1'], seg, null, seg).semEspaco).toEqual(['1:1']);
+  });
+});
+
+describe('replanejar depois de um imprevisto', () => {
+  const seg = '2026-11-02';
+  const qua = '2026-11-04';
+  const manha = [{ inicio: '08:00', fim: '11:00' }];
+  const tarde = [{ inicio: '14:00', fim: '15:30' }];
+  const semana = (dia: typeof manha) => [dia, dia, dia, dia, dia, [], []];
+
+  it('concluídas e o que vem antes da data não mudam; o resto vai para os horários novos, na mesma ordem', () => {
+    const d = { ...dados([
+      tarefa(1, { feita: true, data: seg }),
+      tarefa(2, { plano: seg, hora: '09:30' }),
+      tarefa(3, { plano: qua, hora: '08:00' }),
+      tarefa(4, { plano: qua, hora: '09:30' }),
+      tarefa(5, { plano: '2026-11-05', hora: '08:00' }),
+      tarefa(6),
+    ]), agenda: semana(tarde) };
+    const r = replanejar(d, qua, false, null, seg);
+    expect(r.colocadas.map((c) => `${c.key} ${c.dia} ${c.hora}`)).toEqual([
+      `1:3 ${qua} 14:00`, '1:4 2026-11-05 14:00', '1:5 2026-11-06 14:00',
+    ]);
+    expect(r.antes.map((a) => a.key)).toEqual(['1:3', '1:4', '1:5']);
+  });
+
+  it('respeita a ordem que ela arrumou, mesmo fora da ordem do cronograma', () => {
+    const d = { ...dados([tarefa(1, { plano: qua, hora: '09:30' }), tarefa(2, { plano: qua, hora: '08:00' })]), agenda: semana(tarde) };
+    expect(replanejar(d, qua, false, null, seg).colocadas.map((c) => c.key)).toEqual(['1:2', '1:1']);
+  });
+
+  it('dia de imprevisto fica vazio e as atrasadas entram se você pedir', () => {
+    const d = { ...dados([tarefa(1, { plano: seg, hora: '08:00' }), tarefa(2, { plano: qua, hora: '08:00' })]), agenda: semana(manha), folgas: [qua] };
+    const sem = replanejar(d, qua, false, null, '2026-11-03');
+    expect(sem.colocadas.map((c) => `${c.key} ${c.dia}`)).toEqual(['1:2 2026-11-05']);
+    const com = replanejar(d, qua, true, null, '2026-11-03');
+    expect(com.colocadas.map((c) => `${c.key} ${c.dia} ${c.hora}`)).toEqual(['1:1 2026-11-05 08:00', '1:2 2026-11-05 09:30']);
+  });
+});
+
+describe('vistas da semana', () => {
+  const seg = '2026-11-02';
+  const ter = '2026-11-03';
+  const qua = '2026-11-04';
+  const agenda = [[{ inicio: '08:00', fim: '11:00' }, { inicio: '14:00', fim: '17:00' }], [{ inicio: '08:00', fim: '11:00' }], [{ inicio: '08:00', fim: '11:00' }], [], [], [], []];
+
+  it('horário: quem tem hora fica nela; o resto ocupa os vãos a partir do começo da agenda', () => {
+    const d = { ...dados([tarefa(1, { feita: true, data: seg, chEfetivaMin: 60 }), tarefa(2, { plano: seg, hora: '08:30' }), tarefa(3, { plano: seg })]), agenda };
+    const p = horarios(d, seg, plano(d, seg, seg).get(seg)!);
+    expect(p.map((x) => `${x.t.pos} ${x.ini}-${x.fim}`)).toEqual(['2 510-600', '1 600-660', '3 660-750']);
+  });
+
+  it('simular imprevisto não altera os dados e mostra o novo fim do plano', () => {
+    const d = { ...dados([tarefa(1, { plano: seg, hora: '08:00' }), tarefa(2, { plano: ter, hora: '08:00' }), tarefa(3, { plano: qua, hora: '08:00' })]), agenda };
+    const s = simularFolgas(d, [ter], null, seg)!;
+    expect(s.folgas).toEqual([ter]);
+    expect(s.colocadas.map((c) => `${c.key} ${c.dia}`)).toEqual([`1:2 ${qua}`, `1:3 ${qua}`]);
+    expect(s.fimAntes).toBe(qua);
+    expect(s.fimDepois).toBe(qua);
+    expect(d.folgas).toBeUndefined();
+    expect(d.tarefas[1].plano).toBe(ter);
+    expect(simularFolgas(d, ['2026-11-01'], null, seg)).toBeNull();
+  });
+});
+
+test('revisão aponta para a última teoria da mesma aula', () => {
+  const todas = [
+    tarefa(1, { aulaId: 'x' }),
+    tarefa(2, { aulaId: 'y' }),
+    tarefa(3, { aulaId: 'x', tipo: 'revisao' }),
+    tarefa(4, { aulaId: 'z', tipo: 'revisao' }),
+    tarefa(5, { aulaId: 'x', tipo: 'revisao' }),
+  ];
+  expect(teoriaRevisada(todas, todas[2])?.pos).toBe(1);
+  expect(teoriaRevisada(todas, todas[4])?.pos).toBe(1);
+  expect(teoriaRevisada(todas, todas[3])).toBeNull();
+  expect(teoriaRevisada(todas, todas[0])).toBeNull();
+  expect(revisoesDe(todas, todas[0]).map((t) => t.pos)).toEqual([3, 5]);
+  expect(revisoesDe(todas, todas[1])).toEqual([]);
+});
+
+describe('estudo real (trechos)', () => {
+  const seg = '2026-11-09';
+  const ter = '2026-11-10';
+  const agenda = [[{ inicio: '08:00', fim: '11:00' }, { inicio: '14:00', fim: '17:00' }], [{ inicio: '08:00', fim: '11:00' }, { inicio: '14:00', fim: '17:00' }], [], [], [], [], []];
+  const ms = (dia: string, hm: string) => new Date(`${dia}T${hm}:00`).getTime();
+
+  it('a sessão vira um trecho por período, juntando pausas curtas e partindo à meia-noite', () => {
+    const s = {
+      tarefaKey: '1:1',
+      acumuladoMs: 0,
+      rodandoDesde: null,
+      trechos: [
+        { ini: ms(seg, '11:30'), fim: ms(seg, '12:00') },
+        { ini: ms(seg, '12:03'), fim: ms(seg, '12:10') }, // pausa de 3 min: mesmo trecho
+        { ini: ms(seg, '23:40'), fim: ms(ter, '00:20') }, // passa da meia-noite
+        { ini: ms(ter, '14:00'), fim: ms(ter, '15:00') },
+      ],
+    };
+    s.acumuladoMs = s.trechos.reduce((x, t) => x + t.fim - t.ini, 0);
+    expect(estudosDaSessao(s, ms(ter, '16:00'))).toEqual([
+      { dia: seg, hora: '11:30', min: 37 },
+      { dia: seg, hora: '23:40', min: 20 },
+      { dia: ter, hora: '00:00', min: 20 },
+      { dia: ter, hora: '14:00', min: 60 },
+    ]);
+  });
+
+  it('sessão antiga, sem trechos, entra sem hora; o que está rodando entra com hora', () => {
+    const s = { tarefaKey: '1:1', acumuladoMs: 30 * 60_000, rodandoDesde: ms(ter, '14:00') };
+    expect(estudosDaSessao(s, ms(ter, '14:45'))).toEqual([{ dia: ter, hora: null, min: 30 }, { dia: ter, hora: '14:00', min: 45 }]);
+  });
+
+  it('concluída e continuada em outro dia: cada trecho fica no seu dia e hora', () => {
+    const d = { ...dados([tarefa(1, { key: '1:EXTRA', feita: true, data: seg, chEfetivaMin: 30 })]), agenda };
+    d.sessao = { tarefaKey: '1:EXTRA', acumuladoMs: 60 * 60_000, rodandoDesde: null, trechos: [{ ini: ms(ter, '14:00'), fim: ms(ter, '15:00') }] };
+    guardarSessao(d, ms(ter, '15:10'));
+    const t = d.tarefas[0];
+    expect(t.estudos).toEqual([{ dia: seg, hora: null, min: 30 }, { dia: ter, hora: '14:00', min: 60 }]);
+    expect(t).toMatchObject({ feita: true, chEfetivaMin: 90, data: ter });
+    expect(d.sessao).toBeNull();
+    const p = plano(d, seg, ter);
+    expect(p.get(seg)!.map((x) => x.chEfetivaMin)).toEqual([30]);
+    expect(horarios(d, ter, p.get(ter)!).map((x) => `${x.ini}-${x.fim}`)).toEqual(['840-900']);
+    expect(minutosPorDia(d).get(ter)).toBe(60);
+  });
+
+  it('pendente começada: o estudado fica onde foi feito e o plano mostra só o que falta', () => {
+    const d = { ...dados([tarefa(1, { plano: ter, hora: '14:00', estudos: [{ dia: seg, hora: '11:30', min: 30 }] }), tarefa(2)]), agenda: [[], [{ inicio: '14:00', fim: '17:00' }], [], [], [], [], []] };
+    expect(restanteMin(d.tarefas[0])).toBe(60);
+    const p = plano(d, seg, ter);
+    expect(p.get(seg)!.map((x) => [x.pos, x.feita, x.hora, x.trecho?.parcial])).toEqual([[1, true, '11:30', true]]);
+    expect(p.get(ter)!.map((x) => [x.pos, x.feita, x.hora, x.chMin])).toEqual([[1, false, '14:00', 60]]);
+    // O encaixe conta só o que falta: a 2 entra às 15:00, logo depois.
+    expect(encaixar(d, ['1:2'], ter, null, ter).colocadas[0]).toMatchObject({ dia: ter, hora: '15:00' });
+  });
+});
+
+describe('cronograma + progresso', () => {
+  const cron = (): Cronograma => ({
+    versao: 1,
+    atualizadoEm: '2026-11-01T00:00:00.000Z',
+    materias: [
+      { id: 'ci', nome: 'Citologia', sigla: 'CI', aulas: [{ id: 'm1', titulo: 'Membrana', min: 50 }, { id: 'm2', titulo: 'Organelas', min: 60 }] },
+      { id: 'ge', nome: 'Genética', sigla: '', aulas: [{ id: 'g1', titulo: 'Mendel', min: 40 }] },
+    ],
+    semanas: [
+      { id: 's1', dias: [{ id: 'd1', itens: [{ id: 'i1', aulaId: 'm1' }, { id: 'i2', aulaId: 'g1', min: 30 }] }, { id: 'd2', itens: [{ id: 'i3', aulaId: 'm1', tipo: 'revisao' }] }] },
+      { id: 's2', dias: [{ id: 'd3', itens: [{ id: 'i4', aulaId: 'm2' }, { id: 'i5', aulaId: 'apagada' }] }] },
+    ],
+  });
+
+  it('monta as tarefas na ordem, com semana, dia, número da aula e duração', () => {
+    const d = montar(cron(), progressoVazio())!;
+    expect(d.tarefas.map((t) => `${t.key} S${t.semana}D${t.dia}·${t.pos} ${t.sigla}${t.aulaN} ${t.tipo} ${t.chMin}`)).toEqual([
+      'i1 S1D1·1 CI1 teoria 50',
+      'i2 S1D1·2 GE1 teoria 30',
+      'i3 S1D2·1 CI1 revisao 50',
+      'i4 S2D1·1 CI2 teoria 60',
+    ]);
+    expect(montar(null, progressoVazio())).toBeNull();
+  });
+
+  it('o progresso segue o item mesmo se o admin mudar a ordem', () => {
+    const p = progressoVazio();
+    p.itens.i4 = { feita: true, data: '2026-11-02', chEfetivaMin: 55, questoes: 10, acertos: 8 };
+    const c = cron();
+    c.semanas.reverse();
+    const d = montar(c, p)!;
+    const t = d.tarefas.find((x) => x.key === 'i4')!;
+    expect(t).toMatchObject({ semana: 1, feita: true, questoes: 10 });
+    const e = estadoAulas(d).get('m2')!;
+    expect(e).toMatchObject({ feita: true, questoes: 10, acertos: 8, min: 55 });
+    expect(contagemMapa(d)).toEqual({ feitas: 1, total: 3 });
+  });
+
+  it('extrair guarda só o que ela registrou e mantém registros de itens que saíram', () => {
+    const p = progressoVazio();
+    p.itens.velho = { feita: true, data: '2026-10-01', chEfetivaMin: 30, questoes: null, acertos: null };
+    const d = montar(cron(), p)!;
+    d.tarefas[0].feita = true;
+    d.tarefas[0].data = '2026-11-03';
+    d.tarefas[1].plano = '2026-11-04';
+    const r = extrair(d, p);
+    expect(Object.keys(r.itens).sort()).toEqual(['i1', 'i2', 'velho']);
+    expect(r.itens.i1).toMatchObject({ feita: true, data: '2026-11-03' });
+    expect(r.itens.i2.plano).toBe('2026-11-04');
+  });
+});
+
+describe('encaixe um dia por dia', () => {
+  const seg = '2026-11-02';
+  const ts = () => [
+    tarefa(1, { key: 'a', dia: 1, chMin: 60 }),
+    tarefa(2, { key: 'b', dia: 1, chMin: 60 }),
+    tarefa(3, { key: 'c', dia: 2, chMin: 60 }),
+    tarefa(4, { key: 'd', dia: 3, chMin: 60 }),
+  ];
+
+  it('sem agenda: cada dia do cronograma num dia de estudo, pulando imprevistos', () => {
+    const d = { ...dados(ts()), folgas: ['2026-11-03'] };
+    expect(encaixarPorDias(d, ['a', 'b', 'c', 'd'], seg, null, seg).map((c) => `${c.key} ${c.dia} ${c.hora}`)).toEqual([
+      `a ${seg} null`, `b ${seg} null`, 'c 2026-11-04 null', 'd 2026-11-05 null',
+    ]);
+  });
+
+  it('com agenda: só dias com horário; quem não cabe inteiro fica sem hora', () => {
+    const agenda = [[{ inicio: '08:00', fim: '09:30' }], [], [{ inicio: '14:00', fim: '16:00' }], [], [{ inicio: '08:00', fim: '09:00' }], [], []];
+    const d = { ...dados(ts()), agenda };
+    expect(encaixarPorDias(d, ['a', 'b', 'c', 'd'], seg, null, seg).map((c) => `${c.key} ${c.dia} ${c.hora}`)).toEqual([
+      `a ${seg} 08:00`, `b ${seg} null`, 'c 2026-11-04 14:00', 'd 2026-11-06 08:00',
+    ]);
+  });
+
+  it('não começa antes de hoje e ignora as feitas', () => {
+    const d = dados(ts());
+    d.tarefas[0].feita = true;
+    const r = encaixarPorDias(d, ['a', 'b', 'c'], '2026-10-01', null, seg);
+    expect(r.map((c) => `${c.key} ${c.dia}`)).toEqual([`b ${seg}`, 'c 2026-11-03']);
+  });
+});
