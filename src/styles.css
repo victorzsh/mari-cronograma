@@ -583,6 +583,7 @@ button.mp-chip.add:hover { background: var(--previa); }
 .l-seta { font: 400 18px var(--mono); color: var(--muted); width: 24px; text-align: center; flex: none; }
 .l-det { display: flex; flex-wrap: wrap; gap: 16px 40px; align-items: flex-start; margin: 0 -12px 8px; padding: 18px 12px 20px 208px; background: var(--janela); border-top: 1px solid var(--line); }
 .l-row.agora + .l-det { box-shadow: inset 3px 0 0 var(--mark); }
+.l-aulas-intro { margin: 4px 0 0; font-size: 14px; font-weight: 600; }
 .l-aulas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-top: 1px solid var(--line); }
 .l-aulas li { display: grid; grid-template-columns: 60px minmax(0, 1fr) auto; gap: 12px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .l-aulas li .mono { font-size: 12px; color: var(--rev); }

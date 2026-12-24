@@ -315,7 +315,11 @@ function Detalhe({ d, todas, t, setEscolhida, inline, agora }: { d: Dados; todas
             <span className="mono" style={{ fontSize: 12, color: 'var(--text2)' }}>
               {[t.bloco.revMin > 0 && `revisão ${fmtMin(t.bloco.revMin)}`, t.bloco.qMin > 0 && `questões ${fmtMin(t.bloco.qMin)}`, t.bloco.qMeta && `meta de ${t.bloco.qMeta} questões`].filter(Boolean).join(' · ')}
             </span>
-            <span className="rotulo">{t.bloco.aulas.length > 1 ? `As ${t.bloco.aulas.length} aulas deste bloco` : 'A aula deste bloco'}</span>
+            <p className="l-aulas-intro">
+              {t.bloco.aulas.length > 1
+                ? 'Neste bloco, você vai revisar estas aulas:'
+                : 'Neste bloco, você vai revisar esta aula:'}
+            </p>
             <ul className="l-aulas">
               {t.bloco.aulas.map((a) => {
                 const teoria = teoriaDe.get(a.aulaId);
