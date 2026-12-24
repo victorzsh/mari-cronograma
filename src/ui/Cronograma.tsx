@@ -5,7 +5,7 @@ import { dataCurta, deIso, diaCurto, estudadoMin, estudosDe, fmtMin, hhmm, minDe
 import type { Tipo } from '../data/logica';
 import { NOME_MODO } from '../data/montar';
 import { comecar } from './Agora';
-import { Dica, temDica } from './Dica';
+import { ConteudoDica, temDica } from './Dica';
 import { Shell } from './Shell';
 import { Dena, Mito } from './Turma';
 import { link } from './rota';
@@ -224,7 +224,7 @@ function Linha({ d, t, agora, sel, onClick }: { d: Dados; t: Tarefa; agora: bool
       <span className="l-tx">
         <span className="l-tit">{t.descricao}</span>
         <span className={`l-sub${agora && !t.feita ? ' mk' : t.tipo === 'revisao' ? ' rv' : ''}`}>{subtitulo(d, t, agora)}</span>
-        {temDica(t.dica, t.links) && (
+        {!sel && temDica(t.dica, t.links) && (
           <span className="l-dica"><i>✦</i> {t.dica?.trim() ? 'dicas' : ''}{t.dica?.trim() && nLinks ? ' · ' : ''}{nLinks ? `${nLinks} ${nLinks > 1 ? 'links' : 'link'}` : ''}</span>
         )}
       </span>
@@ -305,6 +305,11 @@ function Detalhe({ d, todas, t, setEscolhida, inline, agora }: { d: Dados; todas
           </span>
         )}
         {!inline && !t.bloco && <span style={{ fontSize: 15, lineHeight: 1.5, color: 'var(--text2)', maxWidth: 760 }}>{t.descricao}</span>}
+        {temDica(t.dica, t.links) && (
+          <div className="l-dica-aberta">
+            <ConteudoDica dica={t.dica} links={t.links} />
+          </div>
+        )}
         {t.bloco && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <span className="mono" style={{ fontSize: 12, color: 'var(--text2)' }}>
@@ -329,7 +334,6 @@ function Detalhe({ d, todas, t, setEscolhida, inline, agora }: { d: Dados; todas
             </ul>
           </div>
         )}
-        {temDica(t.dica, t.links) && <span><Dica dica={t.dica} links={t.links} /></span>}
         <span className="mono muted" style={{ fontSize: 12 }}>{inline ? `${rotulo(t)} · ` : ''}{nomeSemana(d, t.semana)} · {nomeDia(d, t.semana, t.dia)}</span>
         {!t.bloco && revisadas[0] && (
           <button type="button" className="ponte" onClick={() => setEscolhida(revisadas[0].key)}>

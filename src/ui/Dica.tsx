@@ -2,8 +2,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { LinkAula } from '../data/model';
 
-// Dicas das aulas: o admin escreve com uma formatação simples e a Mari lê
-// num tooltip. A formatação vira elementos React (nunca HTML cru):
+// Dicas das aulas: a formatação vira elementos React (nunca HTML cru):
 //   **negrito**  *itálico*  ~~riscado~~  ==marca-texto==  [texto](https://…)
 //   # título    - item de lista    1. item numerado
 //   linha em branco separa parágrafos.
@@ -95,7 +94,7 @@ export function Formatado({ texto }: { texto: string }) {
 
 export const temDica = (dica?: string, links?: LinkAula[]) => !!(dica?.trim() || links?.length);
 
-function Conteudo({ dica, links }: { dica?: string; links?: LinkAula[] }) {
+export function ConteudoDica({ dica, links }: { dica?: string; links?: LinkAula[] }) {
   return (
     <>
       {dica?.trim() && <Formatado texto={dica} />}
@@ -199,7 +198,7 @@ export function Dica({
       </button>
       {aberto && (
         <div ref={caixa} role="tooltip" className={`dica-caixa ${lado}${cima ? ' cima' : ''}`}>
-          <Conteudo dica={dica} links={links} />
+          <ConteudoDica dica={dica} links={links} />
         </div>
       )}
     </span>

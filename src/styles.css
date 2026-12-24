@@ -400,7 +400,7 @@ span.campo-rotulo { font-family: var(--mono); font-size: 11px; color: var(--mute
 .turma-sessao { position: absolute; right: 48px; top: 150px; pointer-events: none; }
 @media (max-width: 1180px) { .turma-sessao { display: none; } }
 
-/* Dicas das aulas: tooltip (Mari) e editor (admin) */
+/* Dicas das aulas */
 .dica { position: relative; display: inline-flex; }
 .dica-gatilho { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--line); background: transparent; color: var(--ink); font-family: var(--mono); font-size: 12px; cursor: pointer; }
 .dica-gatilho:hover, .dica-gatilho.on, .dica-gatilho[aria-expanded="true"] { border-color: var(--ink); }
@@ -578,6 +578,8 @@ button.mp-chip.add:hover { background: var(--previa); }
 .l-sub.rv { color: var(--rev); }
 .l-dica { font: 400 12px var(--mono); border: 1px solid var(--line); padding: 4px 8px; margin-top: 8px; display: inline-block; color: var(--text2); }
 .l-dica i { font-style: normal; color: var(--mark); }
+.l-dica-aberta { display: flex; flex-direction: column; gap: 10px; margin-bottom: 6px; padding-left: 12px; border-left: 2px solid var(--mark); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.l-dica-aberta .dica-links:first-child { border-top: 0; padding-top: 0; }
 .l-seta { font: 400 18px var(--mono); color: var(--muted); width: 24px; text-align: center; flex: none; }
 .l-det { display: flex; flex-wrap: wrap; gap: 16px 40px; align-items: flex-start; margin: 0 -12px 8px; padding: 18px 12px 20px 208px; background: var(--janela); border-top: 1px solid var(--line); }
 .l-row.agora + .l-det { box-shadow: inset 3px 0 0 var(--mark); }
